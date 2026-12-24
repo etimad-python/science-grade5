@@ -1,6 +1,6 @@
 import streamlit as st
 import importlib
-VALID_CODES=st.secrets["valid_code"]
+VALID_CODES=st.secrets["valid_codes"]
 
 # إعدادات الصفحة الأساسية
 st.set_page_config(
