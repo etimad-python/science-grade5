@@ -36,18 +36,18 @@ st.markdown("""
     }
     .info-box {
         background-color: #f8f9fa;
-        border-right: 5px solid #28a745;
-        padding: 15px;
-        border-radius: 10px;
-        margin-bottom: 20px;
+        border-right:15px solid #28a745;
+        padding: 25px;
+        border-radius: 20px;
+        margin-bottom: 30px;
         color: #212529;
     }
     .question-card {
         background-color: #ffffff;
-        border: 1px solid #dee2e6;
-        border-radius: 12px;
-        padding: 18px;
-        margin-bottom: 15px;
+        border: 10px solid #dee2e6;
+        border-radius: 25px;
+        padding: 30px;
+        margin-bottom: 27px;
         box-shadow: 0 2px 5px rgba(0,0,0,0.05);
     }
 </style>
