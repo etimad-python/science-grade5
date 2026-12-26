@@ -67,7 +67,12 @@ st.markdown("""
         padding: 40px;
         margin-bottom: 40px;
         box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        color:#000000 !important;
+    }  
+    question-card*{
+        color:#000000 ! important;
     }
+    
 </style>
 """, unsafe_allow_html=True)
 
