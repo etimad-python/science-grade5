@@ -29,25 +29,25 @@ st.markdown("""
         background: linear-gradient(135deg, #1e7e34, #28a745);
         color: white;
         padding: 20px;
-        border-radius: 15px;
+        border-radius:30px;
         text-align: center;
         margin-bottom: 20px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     }
     .info-box {
         background-color: #f8f9fa;
-        border-right:15px solid #28a745;
-        padding: 25px;
-        border-radius: 20px;
-        margin-bottom: 30px;
+        border-right:25px solid #28a745;
+        padding:40px;
+        border-radius: 30px;
+        margin-bottom: 35px;
         color: #212529;
     }
     .question-card {
         background-color: #ffffff;
-        border: 10px solid #dee2e6;
-        border-radius: 25px;
-        padding: 30px;
-        margin-bottom: 27px;
+        border: 20px solid #dee2e6;
+        border-radius:35px;
+        padding: 40px;
+        margin-bottom: 40px;
         box-shadow: 0 2px 5px rgba(0,0,0,0.05);
     }
 </style>
