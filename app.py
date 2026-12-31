@@ -1,24 +1,10 @@
 import streamlit as st
-st.markdown("""
-    <style>
-    /* تكبير خط الاختيارات بجميع صيغ Streamlit */
-    div[data-testid="stRadio"] p,
-    div[role="radiogroup"] label p,
-    label[data-baseweb="radio"] div {
-        font-size: 30px !important;
-        font-weight: bold !important;
-        line-height: 1.8 !important;
-    }
-
-    /* ضبط المحاذاة من اليمين لليسار */
-    div[data-testid="stRadio"] {
-        direction: rtl;
-        text-align: right;
-    }
-    </style>
-""", unsafe_allow_html=True)
 import importlib
-VALID_CODES=st.secrets["valid_codes"]
+import pandas as pd
+
+# رابط ملف التحكم (Google Sheets CSV) جاهز ومربوط
+SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTf6apkjNxjeLVI4SSxIWvN1QhwM_DOqPGpsLv2X66F3wuv7NLE7soJP7pcuq-sIm_raExHIns9IP9F/pub?output=csv"
+TARGET_GRADE = "grade5_sci"
 
 # إعدادات الصفحة الأساسية
 st.set_page_config(
@@ -27,9 +13,29 @@ st.set_page_config(
     layout="centered"
 )
 
+@st.cache_data(ttl=60)
+def load_students_data():
+    return pd.read_csv(SHEET_CSV_URL, dtype=str)
+
+try:
+    BACKUP_CODES = set(st.secrets["valid_codes"])
+except Exception:
+    BACKUP_CODES = set()
+
 # تنسيق اللغة العربية من اليمين لليسار (RTL) وتحسين المظهر
 st.markdown("""
 <style>
+    div[data-testid="stRadio"] p,
+    div[role="radiogroup"] label p,
+    label[data-baseweb="radio"] div {
+        font-size: 30px !important;
+        font-weight: bold !important;
+        line-height: 1.8 !important;
+    }
+    div[data-testid="stRadio"] {
+        direction: rtl;
+        text-align: right;
+    }
     .stApp {
         direction: rtl;
         text-align: right;
@@ -47,32 +53,31 @@ st.markdown("""
         background: linear-gradient(135deg, #1e7e34, #28a745);
         color: white;
         padding: 20px;
-        border-radius:30px;
+        border-radius: 30px;
         text-align: center;
         margin-bottom: 20px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     }
     .info-box {
         background-color: #f8f9fa;
-        border-right:25px solid #28a745;
-        padding:40px;
-        border-radius: 30px;
-        margin-bottom: 35px;
+        border-right: 10px solid #28a745;
+        padding: 25px;
+        border-radius: 20px;
+        margin-bottom: 25px;
         color: #212529;
     }
     .question-card {
         background-color: #ffffff;
-        border: 20px solid #dee2e6;
-        border-radius:35px;
-        padding: 40px;
-        margin-bottom: 40px;
+        border: 4px solid #dee2e6;
+        border-radius: 20px;
+        padding: 25px;
+        margin-bottom: 20px;
         box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        color:#000000 !important;
+        color: #000000 !important;
     }  
-    question-card*{
-        color:#000000 ! important;
+    .question-card * {
+        color: #000000 !important;
     }
-    
 </style>
 """, unsafe_allow_html=True)
 
@@ -103,30 +108,77 @@ st.markdown("""
     (<a href="https://wa.me" target="_blank">اضغط هنا للتواصل واتساب مباشرة</a>)</p>
 </div>
 """, unsafe_allow_html=True)
-
 # شاشة تسجيل الدخول بالكود أو التجربة المجانية
 if not st.session_state.authenticated and not st.session_state.trial_mode:
     st.subheader("🔐 تسجيل الدخول للمنصة")
-    code_input = st.text_input("أدخل الكود السري الخاص بك:", placeholder="اكتب الكود هنا...")
+    code_input = st.text_input("أدخل الكود السري الخاص بك:", type="password", placeholder="اكتب الكود هنا...")
     
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("دخول بالـكود السري 🔓", use_container_width=True):
-            if code_input.strip() in VALID_CODES:
+        if st.button("دخول بالكود السري 🔓", use_container_width=True):
+            clean_code = code_input.strip().upper()
+            found = False
+            
+            if SHEET_CSV_URL.startswith("http"):
+                try:
+                    df = load_students_data()
+                    df['code'] = df['code'].str.strip().str.upper()
+                    df['status'] = df['status'].str.strip().str.lower()
+                    df['grade'] = df['grade'].str.strip().str.lower()
+                    
+                    match = df[
+                        (df['code'] == clean_code) &
+                        (df['status'] == 'active') &
+                        (df['grade'] == TARGET_GRADE)
+                    ]
+                    if not match.empty:
+                        row = match.iloc[0]
+                        st.session_state.authenticated = True
+                        st.session_state.trial_mode = False
+                        st.session_state.student_name = row.get("name", "بطل العلوم")
+                        st.session_state.zoom_link = str(row.get("zoom_link", "")).strip()
+                        st.session_state.zoom_time = str(row.get("zoom_time", "يُحدد قريباً")).strip()
+                        found = True
+                        st.rerun()
+                except Exception:
+                    pass
+                    
+            if not found and code_input.strip() in BACKUP_CODES:
                 st.session_state.authenticated = True
                 st.session_state.trial_mode = False
+                st.session_state.student_name = "طالب مشترك"
+                st.session_state.zoom_link = ""
+                st.session_state.zoom_time = "راجع جدول الحصص"
                 st.rerun()
-            else:
-                st.error("❌ الكود غير صحيح! تأكد من كتابة الكود بشكل سليم أو تواصل واتساب على 01212450623.")
+            elif not found:
+                st.error("❌ الكود غير صحيح أو غير مخصص للصف الخامس! تواصل واتساب على 01212450623.")
+                
     with col2:
         if st.button("تجربة مجانية (أول 3 أسئلة) 🎁", use_container_width=True):
             st.session_state.trial_mode = True
             st.rerun()
     st.stop()
 
-# شريط الحالة العلوي بعد الدخول
+# شريط الحالة العلوي بعد الدخول + زرار Zoom للمشتركين
 if st.session_state.authenticated:
-    st.success("✅ تم تفعيل الاشتراك الكامل للترم الأول بنجاح!")
+    st.success(f"🌟 أهلاً بك يا بطل: **{st.session_state.get('student_name', '')}**! تم تفعيل الاشتراك بنجاح.")
+    
+    zoom_link = st.session_state.get("zoom_link", "")
+    zoom_time = st.session_state.get("zoom_time", "يُحدد قريباً")
+    if zoom_link.startswith("http"):
+        st.markdown(f"""
+        <div style="background: linear-gradient(135deg, #0288d1 0%, #01579b 100%); padding: 18px; border-radius: 12px; text-align: center; margin: 15px 0; border: 2px solid #81d4fa;">
+            <div style="color: #ffffff; font-size: 18px; font-weight: 700; margin-bottom: 10px;">
+                🎥 حصص الشرح المباشر (Zoom) &nbsp;|&nbsp; 📅 الموعد: {zoom_time}
+            </div>
+            <a href="{zoom_link}" target="_blank" style="background-color: #1b5e20; color: #ffffff !important; padding: 10px 25px; border-radius: 8px; text-decoration: none; font-weight: 800; font-size: 17px; display: inline-block; border: 1px solid #a5d6a7;">
+                📹 اضغط هنا للدخول إلى حصة زووم الآن
+            </a>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.info(f"📅 **موعد حصة زووم القادمة:** {zoom_time} (سيتم تفعيل الرابط قبل الحصة بـ 10 دقائق)")
+
 elif st.session_state.trial_mode:
     st.warning("🎁 أنت الآن في وضع التجربة المجانية (متاح أول 3 أسئلة من الفصل الأول فقط). للاشتراك الكامل تواصل واتساب: 01212450623")
     if st.button("العودة لإدخال الكود السري 🔑"):
@@ -150,7 +202,6 @@ st.subheader("📚 اختر الفصل الدراسي لبدء الامتحان:
 selected_chapter_name = st.selectbox("اختر الفصل:", list(CHAPTERS.keys()))
 module_name = CHAPTERS[selected_chapter_name]
 
-# تحميل أسئلة الفصل المختار تلقائياً
 try:
     chapter_module = importlib.import_module(module_name)
     questions = getattr(chapter_module, "QUESTIONS", [])
@@ -161,7 +212,6 @@ if not questions:
     st.info(f"⏳ جاري رفع أسئلة **{selected_chapter_name}** قريباً...")
     st.stop()
 
-# تحديد عدد الأسئلة حسب نوع الحساب (كامل أم تجربة مجانية)
 if st.session_state.trial_mode:
     if module_name != "chapter1":
         st.warning("🔒 هذا الفصل متاح للمشتركين فقط. اشترك الآن بـ 150 جنيه للترم كامل (واتساب: 01212450623).")
@@ -193,7 +243,6 @@ for idx, q in enumerate(displayed_questions):
         else:
             st.session_state.checked_answers[q_key] = user_choice
 
-    # عرض نتيجة التصحيح الفوري بنفس الصيغة المطلوبة تماماً
     if q_key in st.session_state.checked_answers:
         saved_answer = st.session_state.checked_answers[q_key]
         answered_count += 1
@@ -204,7 +253,6 @@ for idx, q in enumerate(displayed_questions):
             st.error(f"غلط ❌، والإجابة الصح هي: {q['answer']}")
     st.markdown("---")
 
-# عرض النتيجة النهائية عند الإجابة على الأسئلة
 if answered_count > 0:
     st.subheader(f"📊 نتيجتك الحالية: {score} من {len(displayed_questions)}")
     if st.button("إعادة الامتحان من البداية 🔄"):
